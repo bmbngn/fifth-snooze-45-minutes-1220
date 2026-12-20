@@ -1,64 +1,49 @@
-"""One-line text from an alarm clock after the fifth snooze.
+"""The Funniest One-Line Text From Your Alarm Clock After the Fifth Snooze.
 
-Gate: a single line of 1 to 139 characters in /output/entry.txt.
-Judge brief: deadpan, concrete morning detail over generic
-wake-up jokes, relatable, and unmistakably the clock talking.
-
-Design notes:
-
-- The arithmetic is the joke's spine and it has to be right:
-  a standard snooze is nine minutes, five snoozes are exactly
-  forty-five minutes, and the clock -- the one character who
-  would keep that ledger -- does the sum out loud.
-- The consequence is specific, not "you will be late": the
-  9:00 meeting has effectively moved into the shower, which
-  is where the owner will actually be when it starts.
-- The cold floor filing a missing-person report gives the
-  room itself a grievance, a derivative angle past the usual
-  blanket-versus-willpower lines that fill this field.
-- Deadpan bookkeeping first, absurd escalation last, so the
-  punchline is the final phrase and nothing trails after it.
-- 133 characters: inside the 139 cap with the joke intact,
-  no word kept just to fill the allowance.
+Angle: the promise made at midnight versus how it is treated in the
+morning — set like a resolution, snoozed like fine print. The old
+minute-counting / meeting-in-the-shower angle is deliberately absent;
+the cold floor supplies the concrete morning detail.
 """
 
 import os
 
 LINE = (
-    "Fifth snooze: that is 45 minutes, so your 9:00 meeting now "
-    "starts in the shower and the cold floor has filed a "
-    "missing-person report."
+    "You set me at midnight like a New Year's resolution "
+    "and snoozed me like terms and conditions. "
+    "Get up; the floor is already cold."
 )
 
 LIMIT = 139
+OLD_ANGLE_WORDS = ("45 minutes", "meeting", "shower", "9:00")
 
 
 def validate(line: str) -> str:
-    """Fail loudly rather than ship an entry the gate rejects.
-
-    The sealed gate wants UTF-8 text of 1 to 139 characters,
-    not only white space, on exactly one line -- under 140,
-    as the task puts it. The snooze arithmetic is checked
-    too: five nine-minute snoozes must still equal the 45
-    minutes the clock claims, so an edit that changes one
-    number without the other breaks here, not in judging.
-    """
+    """Return the line if it passes the sealed gate, else raise."""
     if not line.strip():
-        raise ValueError("entry must not be empty or blank")
+        raise ValueError("entry must not be blank")
     if "\n" in line or "\r" in line:
-        raise ValueError("entry must be exactly one line")
+        raise ValueError("entry must be a single line")
     if len(line) > LIMIT:
-        raise ValueError(f"entry is {len(line)} chars, cap is {LIMIT}")
-    assert 5 * 9 == 45 and "45 minutes" in line
-    line.encode("utf-8")
+        raise ValueError(f"entry is {len(line)} chars, limit is {LIMIT}")
+    lowered = line.lower()
+    for word in OLD_ANGLE_WORDS:
+        if word in lowered:
+            raise ValueError(f"old angle phrase still present: {word}")
     return line
 
 
+def report(line: str) -> str:
+    """One-line diagnostic used when checking the entry by hand."""
+    return f"{len(line)}/{LIMIT} chars, single line: {line!r}"
+
+
 def main() -> None:
-    validate(LINE)
+    entry = validate(LINE)
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as fh:
-        fh.write(LINE + "\n")
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(entry)
+    print(report(entry))
 
 
 if __name__ == "__main__":
